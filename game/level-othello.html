@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>レベル付きオセロ</title>
+<style>
+  :root{--bg:#f4f1ea;--ink:#222;--board:#2e7d4f;--line:#1d5736;--accent:#b3541e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+       display:flex;flex-direction:column;align-items:center;padding:20px 12px 40px}
+  h1{font-size:1.5rem;margin:4px 0 2px}
+  .sub{color:#555;font-size:.9rem;margin:0 0 14px;text-align:center}
+  #status{font-weight:bold;min-height:1.6em;text-align:center;margin:6px 0}
+  #board{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,480px);aspect-ratio:1;
+         background:var(--board);border:4px solid var(--line);border-radius:6px;overflow:hidden}
+  .cell{border:1px solid var(--line);display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer}
+  .cell.hint::after{content:"";width:26%;height:26%;border-radius:50%;background:rgba(255,255,255,.45)}
+  .cell.last{background:rgba(255,235,150,.35)}
+  .disc{width:82%;height:82%;border-radius:50%;display:flex;align-items:center;justify-content:center;
+        font-weight:bold;font-size:clamp(14px,4.5vw,24px);box-shadow:0 2px 4px rgba(0,0,0,.35)}
+  .disc.black{background:#161616;color:#fff;border:2px solid #000}
+  .disc.white{background:#fdfdfd;color:#161616;border:2px solid #999}
+  .panel{width:min(92vw,480px);margin-top:14px}
+  .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
+  button{font:inherit;padding:8px 14px;border-radius:8px;border:2px solid #888;background:#fff;cursor:pointer}
+  button.sel{border-color:var(--accent);background:#fdeee2;font-weight:bold}
+  button:disabled{opacity:.4;cursor:default}
+  .counts{text-align:center;margin:10px 0 2px;font-size:.95rem}
+  details{width:min(92vw,480px);margin-top:18px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px 14px}
+  details p,details li{font-size:.92rem;line-height:1.7}
+  footer{margin-top:22px;color:#777;font-size:.8rem}
+</style>
+</head>
+<body>
+<h1>レベル付きオセロ</h1>
+<p class="sub">石にレベル（強さ）があるオセロ。あなたは黒、AIは白です。</p>
+
+<div class="row" role="group" aria-label="ルール">
+  <button id="modeStrict" class="sel">厳密ルール</button>
+  <button id="modeCompare">比較ルール</button>
+  <button id="restart">最初から</button>
+</div>
+
+<div id="status"></div>
+<div id="board"></div>
+
+<div class="panel">
+  <div class="counts" id="counts"></div>
+  <p style="text-align:center;margin:8px 0 6px">置く石のレベルを選んでください</p>
+  <div class="row" id="levels"></div>
+</div>
+
+<details open>
+  <summary><b>ルール</b></summary>
+  <ul>
+    <li>石にはレベル1〜3があります。持ち石は <b>Lv1×15、Lv2×10、Lv3×5</b>（AIも同じ）。強い石ほど貴重です。</li>
+    <li>挟んだ列を裏返せるかどうかは、<b>列の先頭（置いた石の隣）の相手の石</b>とのレベル勝負で決まります。勝てば、その列は後ろの石のレベルに関係なく全部裏返ります。</li>
+    <li><b>厳密ルール</b>：先頭の石より<b>高い</b>レベルでないと裏返せません。同レベルは負けです。</li>
+    <li><b>比較ルール</b>：同レベルでも裏返せます。</li>
+    <li>裏返された石は<b>レベルが1下がります</b>（厳密ルールではLv0まで、比較ルールではLv1が下限）。弱った石は、次に低いレベルでも裏返せるようになります。</li>
+    <li>置ける場所がなければパス。両者置けなくなったら終了で、石の多い方の勝ちです。</li>
+  </ul>
+  <p>普通のオセロと違い、「どこに置くか」だけでなく「どのレベルの石を使うか」「強い石を温存するか」が常に問われます。角を取るにも、相手の先頭の石のレベル次第では強い石を切らなければなりません。</p>
+</details>
+
+<footer>思い付きの実験作です。改良案があればぜひ考えてみてください。</footer>
+
+<script>
+"use strict";
+const N=8, DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+let board, inv, turn, mode="strict", selLevel=2, lastMove=-1, busy=false, over=false;
+// cell: null | {c:1(black)|-1(white), lv:0..3}
+
+function init(){
+  board=Array(N*N).fill(null);
+  board[27]={c:-1,lv:1}; board[28]={c:1,lv:1};
+  board[35]={c:1,lv:1};  board[36]={c:-1,lv:1};
+  inv={1:{1:15,2:10,3:5}, "-1":{1:15,2:10,3:5}};
+  turn=1; lastMove=-1; busy=false; over=false;
+  if(inv[1][selLevel]===0) selLevel=2;
+  render("あなたの番です（黒）");
+}
+function idx(x,y){return y*N+x}
+function flipsFor(bd,x,y,color,lv){
+  if(bd[idx(x,y)]) return [];
+  let out=[];
+  for(const[dx,dy]of DIRS){
+    let cx=x+dx, cy=y+dy, line=[];
+    while(cx>=0&&cx<N&&cy>=0&&cy<N){
+      const c=bd[idx(cx,cy)];
+      if(!c) {line=null;break;}
+      if(c.c===color) break;
+      line.push(idx(cx,cy)); cx+=dx; cy+=dy;
+    }
+    if(!line||line.length===0) continue;
+    if(cx<0||cx>=N||cy<0||cy>=N) continue;
+    const anchor=bd[idx(cx,cy)];
+    if(!anchor||anchor.c!==color) continue;
+    const headLv=bd[line[0]].lv;
+    const win = mode==="strict" ? lv>headLv : lv>=headLv;
+    if(win) out=out.concat(line);
+  }
+  return out;
+}
+function legalMoves(bd,color,inventory){
+  const moves=[];
+  for(let lv=1;lv<=3;lv++){
+    if(inventory[color][lv]<=0) continue;
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      const f=flipsFor(bd,x,y,color,lv);
+      if(f.length) moves.push({x,y,lv,flips:f});
+    }
+  }
+  return moves;
+}
+function applyMove(bd,inventory,color,m){
+  const nb=bd.map(c=>c?{c:c.c,lv:c.lv}:null);
+  const ni=JSON.parse(JSON.stringify(inventory));
+  nb[idx(m.x,m.y)]={c:color,lv:m.lv};
+  ni[color][m.lv]--;
+  const floor = mode==="strict"?0:1;
+  for(const i of m.flips){ nb[i].c=color; nb[i].lv=Math.max(floor,nb[i].lv-1); }
+  return {board:nb,inv:ni};
+}
+function score(bd,color){
+  let mine=0,theirs=0;
+  for(const c of bd){ if(!c)continue; if(c.c===color)mine++; else theirs++; }
+  return {mine,theirs};
+}
+// AI: flips + corners - opponent's best reply - level cost (lowest sufficient level)
+function aiChoose(){
+  const moves=legalMoves(board,-1,inv);
+  if(!moves.length) return null;
+  let best=null,bestVal=-Infinity;
+  for(const m of moves){
+    const s=applyMove(board,inv,-1,m);
+    let v=m.flips.length*10 - m.lv*6;
+    const corner=(m.x===0||m.x===N-1)&&(m.y===0||m.y===N-1);
+    if(corner) v+=60;
+    if(!corner && (m.x<=1||m.x>=N-2) && (m.y<=1||m.y>=N-2)) v-=18; // near corner
+    const reply=legalMoves(s.board,1,s.inv);
+    let worst=0, replyCorner=false;
+    for(const r of reply){
+      worst=Math.max(worst,r.flips.length);
+      if((r.x===0||r.x===N-1)&&(r.y===0||r.y===N-1)) replyCorner=true;
+    }
+    v-=worst*9;
+    if(replyCorner) v-=55;
+    v-=reply.length*0.4;
+    v+=Math.random()*2;
+    if(v>bestVal){bestVal=v;best=m;}
+  }
+  return best;
+}
+function render(msg){
+  const el=document.getElementById("board"); el.innerHTML="";
+  const hints=new Set();
+  if(turn===1&&!busy&&!over&&inv[1][selLevel]>0){
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++)
+      if(flipsFor(board,x,y,1,selLevel).length) hints.add(idx(x,y));
+  }
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const d=document.createElement("div");
+    d.className="cell"+(hints.has(idx(x,y))?" hint":"")+(idx(x,y)===lastMove?" last":"");
+    const c=board[idx(x,y)];
+    if(c){
+      const disc=document.createElement("div");
+      disc.className="disc "+(c.c===1?"black":"white");
+      disc.textContent=c.lv;
+      d.appendChild(disc);
+    }
+    d.onclick=()=>humanMove(x,y);
+    el.appendChild(d);
+  }
+  const s=score(board,1);
+  document.getElementById("counts").textContent=
+    `黒 ${s.mine} 石 ／ 白 ${s.theirs} 石　｜　AIの持ち石 Lv1×${inv[-1][1]} Lv2×${inv[-1][2]} Lv3×${inv[-1][3]}`;
+  const lv=document.getElementById("levels"); lv.innerHTML="";
+  for(let l=1;l<=3;l++){
+    const b=document.createElement("button");
+    b.textContent=`Lv${l}（残り${inv[1][l]}）`;
+    if(l===selLevel)b.className="sel";
+    b.disabled=inv[1][l]<=0;
+    b.onclick=()=>{selLevel=l;render(document.getElementById("status").textContent);};
+    lv.appendChild(b);
+  }
+  if(msg!==undefined) document.getElementById("status").textContent=msg;
+}
+function endCheck(){
+  const hm=legalMoves(board,1,inv), am=legalMoves(board,-1,inv);
+  if(hm.length===0&&am.length===0){
+    over=true;
+    const s=score(board,1);
+    const msg=s.mine>s.theirs?`終了：黒 ${s.mine} - 白 ${s.theirs} であなたの勝ちです！`
+             :s.mine<s.theirs?`終了：黒 ${s.mine} - 白 ${s.theirs} でAIの勝ちです`
+             :`終了：黒 ${s.mine} - 白 ${s.theirs} で引き分けです`;
+    render(msg); return true;
+  }
+  return false;
+}
+function humanMove(x,y){
+  if(busy||over||turn!==1) return;
+  if(inv[1][selLevel]<=0) return;
+  const f=flipsFor(board,x,y,1,selLevel);
+  if(!f.length){
+    // maybe another level works here: tell the player
+    for(let l=1;l<=3;l++){
+      if(l!==selLevel&&inv[1][l]>0&&flipsFor(board,x,y,1,l).length){
+        render(`そこはLv${selLevel}では裏返せません。Lv${l}なら置けます。`); return;
+      }
+    }
+    render("そこには置けません。"); return;
+  }
+  const s=applyMove(board,inv,1,{x,y,lv:selLevel,flips:f});
+  board=s.board; inv=s.inv; lastMove=idx(x,y);
+  if(inv[1][selLevel]<=0){ for(let l=1;l<=3;l++) if(inv[1][l]>0){selLevel=l;break;} }
+  turn=-1; busy=true;
+  render("AIの番です…");
+  setTimeout(aiTurn,550);
+}
+function aiTurn(){
+  if(endCheck()){busy=false;return;}
+  const m=aiChoose();
+  let note="";
+  if(m){
+    const s=applyMove(board,inv,-1,m);
+    board=s.board; inv=s.inv; lastMove=idx(m.x,m.y);
+    note=`AIはLv${m.lv}を置きました。`;
+  }else{
+    note="AIは置ける場所がなくパスしました。";
+  }
+  turn=1; busy=false;
+  if(endCheck()) return;
+  if(legalMoves(board,1,inv).length===0){
+    render(note+" あなたも置ける場所がないのでパスです。AIの番です…");
+    turn=-1; busy=true; setTimeout(aiTurn,800); return;
+  }
+  render(note+" あなたの番です（黒）");
+}
+document.getElementById("restart").onclick=init;
+document.getElementById("modeStrict").onclick=e=>{mode="strict";
+  e.target.classList.add("sel");document.getElementById("modeCompare").classList.remove("sel");init();};
+document.getElementById("modeCompare").onclick=e=>{mode="compare";
+  e.target.classList.add("sel");document.getElementById("modeStrict").classList.remove("sel");init();};
+init();
+</script>
+</body>
+</html>
