@@ -237,8 +237,8 @@
     }
     }catch(e){ /* 音の失敗で対局を止めない */ }
   }
-  function playPlace(){ snap(0.55,3600,0.038,0.55,330); }
-  function playFlip(step){ snap(0.38,4300+Math.min(step,10)*190,0.032,0.30,400); }
+  function playPlace(){ snap(1.1,3600,0.038,0.275,330); }
+  function playFlip(step){ snap(0.76,4300+Math.min(step,10)*190,0.032,0.15,400); }
   function flipsFor(board,idx,player,level,mode){
     if(board[idx].p!==0) return [];
     const x=idx%8,y=Math.floor(idx/8),all=[];
