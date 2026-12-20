@@ -205,6 +205,7 @@
     if(audioCtx&&bgmGain){ bgmGain.gain.cancelScheduledValues(audioCtx.currentTime); bgmGain.gain.setValueAtTime(bgmGain.gain.value,audioCtx.currentTime); bgmGain.gain.linearRampToValueAtTime(0.0,audioCtx.currentTime+0.03); }
   }
   function noiseBurst(ctx,t,type,freq,q,gainPeak,decay){
+    t=Math.max(0,t);
     const src=ctx.createBufferSource(); src.buffer=noiseBuf;
     const f=ctx.createBiquadFilter(); f.type=type; f.frequency.value=freq; if(q) f.Q.value=q;
     const g=ctx.createGain();
@@ -215,8 +216,9 @@
   }
   function snap(gainPeak,freq,decay,knockGain,knockFreq){
     if(!state||!state.sound) return;
+    try{
     const ctx=ensureAudio(); if(!ctx) return;
-    const t=ctx.currentTime;
+    const t=Math.max(ctx.currentTime,0.06);
     const jitter=0.95+Math.random()*0.1;
     noiseBurst(ctx,t-0.05,'bandpass',1400,0.7,gainPeak*0.5,0.09);
     noiseBurst(ctx,t,'bandpass',freq*jitter,2.2,gainPeak,decay);
@@ -233,6 +235,7 @@
       osc.connect(og); og.connect(master);
       osc.start(t); osc.stop(t+0.15);
     }
+    }catch(e){ /* 音の失敗で対局を止めない */ }
   }
   function playPlace(){ snap(0.55,3600,0.038,0.55,330); }
   function playFlip(step){ snap(0.38,4300+Math.min(step,10)*190,0.032,0.30,400); }
