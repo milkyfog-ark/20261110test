@@ -283,9 +283,9 @@
   function snapshot(s){ const c=clone(s); delete c.history; return c; }
   function finalizeTurn(s,player){
     const next=3-player;
-    if(hasAny(s,next)){ s.turn=next; s.message=(next===1?'あなたの番です。':'優衣が考えています…'); }
-    else if(hasAny(s,player)){ s.turn=player; s.message=(next===1?'あなたは置ける場所がないのでパス。優衣の番が続きます。':'優衣は置ける場所がないのでパス。あなたの番が続きます。'); }
-    else{ s.over=true; const c=counts(s); const empty=64-c.b-c.w; s.message='終了。黒 '+c.b+' 対 白 '+c.w+'（空き '+empty+'）で、'+(c.b>c.w?'あなたの勝ちです。':c.w>c.b?'優衣の勝ちです。':'引き分けです。'); }
+    if(hasAny(s,next)){ s.turn=next; s.message=(next===1?'あなたの番です。':'Museが考えています…'); }
+    else if(hasAny(s,player)){ s.turn=player; s.message=(next===1?'あなたは置ける場所がないのでパス。Museの番が続きます。':'Museは置ける場所がないのでパス。あなたの番が続きます。'); }
+    else{ s.over=true; const c=counts(s); const empty=64-c.b-c.w; s.message='終了。黒 '+c.b+' 対 白 '+c.w+'（空き '+empty+'）で、'+(c.b>c.w?'あなたの勝ちです。':c.w>c.b?'Museの勝ちです。':'引き分けです。'); }
     if(s.turn===1&&!s.over){
       const usable=[1,2,3].filter(l=>Object.keys(movesMap(s,1,l)).length>0);
       if(usable.length&&!usable.includes(s.selected)) s.selected=usable[0];
@@ -437,7 +437,7 @@
     const best=chooseAiMove();
     if(!best){ save(); render(); return; }
     animateMove(best.idx,best.level,function(){
-      if(!state.over&&state.turn===1) state.message='優衣は白Lv'+best.level+'を置きました。あなたの番です。';
+      if(!state.over&&state.turn===1) state.message='Museは白Lv'+best.level+'を置きました。あなたの番です。';
       save(); render();
     });
   }
@@ -466,8 +466,8 @@
   function render(anim){
     if(!state) return;
     const c=counts(state);
-    root.querySelector('#lo19-score').textContent='黒（あなた）'+c.b+'　白（優衣）'+c.w;
-    root.querySelector('#lo19-turn').textContent=state.over?'終了':(state.turn===1?'あなたの番':'優衣の番');
+    root.querySelector('#lo19-score').textContent='黒（あなた）'+c.b+'　白（Muse）'+c.w;
+    root.querySelector('#lo19-turn').textContent=state.over?'終了':(state.turn===1?'あなたの番':'Museの番');
 
     const dists=root.querySelector('#lo19-dists'); dists.innerHTML='';
     [['15-10-5','配分 15・10・5'],['18-8-4','配分 18・8・4'],['20-8-2','配分 20・8・2']].forEach(([d,label])=>{
@@ -547,7 +547,7 @@
     state.time[state.turn]=Math.max(0,state.time[state.turn]-1);
     if(state.time[state.turn]<=0){
       state.over=true;
-      state.message=state.turn===1?'時間切れです。優衣の勝ちです。':'優衣が時間切れです。あなたの勝ちです。';
+      state.message=state.turn===1?'時間切れです。Museの勝ちです。':'Museが時間切れです。あなたの勝ちです。';
       save(); render(); return;
     }
     const cd=root.querySelector('#lo19-clockdisp');
