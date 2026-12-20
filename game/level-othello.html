@@ -3,249 +3,574 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>レベル付きオセロ</title>
+<title>レベル付きオセロ（AI7段階）</title>
+<meta name="description" content="石にレベル（強さ）があるオセロ。AIは弱いから極意まで7段階。ブラウザでそのまま遊べます。">
 <style>
-  :root{--bg:#f4f1ea;--ink:#222;--board:#2e7d4f;--line:#1d5736;--accent:#b3541e}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
-       display:flex;flex-direction:column;align-items:center;padding:20px 12px 40px}
-  h1{font-size:1.5rem;margin:4px 0 2px}
-  .sub{color:#555;font-size:.9rem;margin:0 0 14px;text-align:center}
-  #status{font-weight:bold;min-height:1.6em;text-align:center;margin:6px 0}
-  #board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);
-         width:min(92vw,480px);height:min(92vw,480px);aspect-ratio:1;flex:0 0 auto;
-         background:var(--board);border:4px solid var(--line);border-radius:6px;overflow:hidden}
-  .cell{border:1px solid var(--line);display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;
-        min-width:0;min-height:0}
-  .cell.hint::after{content:"";width:26%;height:26%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.45)}
-  .cell.last{background:rgba(255,235,150,.35)}
-  .disc{width:82%;height:82%;aspect-ratio:1;flex:0 0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;
-        font-weight:bold;font-size:clamp(14px,4.5vw,24px);box-shadow:0 2px 4px rgba(0,0,0,.35)}
-  .disc.black{background:#161616;color:#fff;border:2px solid #000}
-  .disc.white{background:#fdfdfd;color:#161616;border:2px solid #999}
-  .panel{width:min(92vw,480px);margin-top:14px}
-  .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
-  button{font:inherit;padding:8px 14px;border-radius:8px;border:2px solid #888;background:#fff;cursor:pointer}
-  button.sel{border-color:var(--accent);background:#fdeee2;font-weight:bold}
-  button:disabled{opacity:.4;cursor:default}
-  .counts{text-align:center;margin:10px 0 2px;font-size:.95rem}
-  details{width:min(92vw,480px);margin-top:18px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px 14px}
+  body{margin:0;background:#f4f1ea;color:#222;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;padding:20px 12px 40px}
+  h1{font-size:1.5rem;margin:4px 0 2px;text-align:center}
+  .sub{color:#555;font-size:.9rem;margin:0 0 14px;text-align:center;line-height:1.6}
+  details{max-width:560px;margin:18px auto 0;background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px 14px}
   details p,details li{font-size:.92rem;line-height:1.7}
-  footer{margin-top:22px;color:#777;font-size:.8rem}
+  footer{margin-top:22px;color:#777;font-size:.8rem;text-align:center;line-height:1.7}
 </style>
 </head>
 <body>
 <h1>レベル付きオセロ</h1>
-<p class="sub">石にレベル（強さ）があるオセロ。あなたは黒、AIは白です。</p>
-
-<div class="row" role="group" aria-label="ルール">
-  <button id="modeStrict" class="sel">厳密ルール</button>
-  <button id="modeCompare">比較ルール</button>
-  <button id="restart">最初から</button>
+<p class="sub">石にレベル（強さ）があるオセロ。あなたは黒、AIは白です。<br>AIは「弱い」から「極意」まで7段階あります。</p>
+<div id="lvl-othello19" style="box-sizing:border-box;width:100%;max-width:560px;margin:0 auto;color:#17384a;font-family:inherit;color-scheme:only light;">
+  <style>
+    #lvl-othello19 *{box-sizing:border-box}
+    #lvl-othello19 button{font:inherit;cursor:pointer}
+    #lvl-othello19 .lo-row2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+    #lvl-othello19 .lo-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0}
+    #lvl-othello19 .lo-row4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin:6px 0}
+    #lvl-othello19 .lo-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+    #lvl-othello19 .lo-btn{background:linear-gradient(180deg,#ffffff,#dbe4ea);color:#17384a;border:2px solid #5b7d92;border-radius:999px;padding:7px 10px;font-size:13px;font-weight:600;line-height:1.2;white-space:nowrap;box-shadow:0 2px 0 #5b7d92,0 3px 6px rgba(0,0,0,.18)}
+    #lvl-othello19 .lo-btn:active{transform:translateY(2px);box-shadow:0 0 0 #5b7d92}
+    #lvl-othello19 .lo-btn.lo-sel{background:linear-gradient(180deg,#ffe9a8,#f2c14e);border-color:#8a6d1f;color:#3d2f05;font-weight:800;box-shadow:0 2px 0 #8a6d1f,0 3px 6px rgba(0,0,0,.2)}
+    #lvl-othello19 .lo-btn:disabled{opacity:.38;cursor:default}
+    #lvl-othello19 .lo-msg{min-height:40px;background:#eef3f6;border:1px solid #b9cbd6;border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.45;margin:6px 0}
+    #lvl-othello19 .lo-aidesc{min-height:44px;background:#ffffff;border:1px solid #b9cbd6;border-radius:10px;padding:7px 10px;font-size:13px;line-height:1.45;margin:6px 0}
+    #lvl-othello19 .lo-score{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin:4px 0}
+    #lvl-othello19 .lo-board{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:4px;border-radius:10px;width:100%;forced-color-adjust:none}
+    #lvl-othello19 .lo-cell{aspect-ratio:1;border:0;border-radius:5px;position:relative;padding:0;display:flex;align-items:center;justify-content:center;forced-color-adjust:none}
+    #lvl-othello19 .lo-disc{width:92%;height:92%;display:block;forced-color-adjust:none;transform-origin:center}
+    #lvl-othello19 .lo-dot{width:26%;height:26%;border-radius:50%;background:#12384f;opacity:.8}
+    #lvl-othello19 .lo-small{font-size:12px;color:#5a7182;line-height:1.5;margin-top:7px}
+    @keyframes lo-pop{0%{transform:scale(.3)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+    @keyframes lo-flip{0%{transform:scaleX(1)}45%{transform:scaleX(.08) scaleY(1.06)}100%{transform:scaleX(1)}}
+    #lvl-othello19 .lo-anim-place{animation:lo-pop .2s ease-out}
+    #lvl-othello19 .lo-anim-flip{animation:lo-flip .24s ease-in-out}
+  </style>
+  <div class="lo-score"><span id="lo19-score"></span><span id="lo19-turn"></span></div>
+  <div class="lo-row3" id="lo19-dists"></div>
+  <div class="lo-row2" id="lo19-modes"></div>
+  <div class="lo-row4" id="lo19-ais1"></div>
+  <div class="lo-row3" id="lo19-ais2"></div>
+  <div class="lo-aidesc" id="lo19-aidesc"></div>
+  <div class="lo-row3" id="lo19-levels"></div>
+  <div class="lo-msg" id="lo19-msg"></div>
+  <div class="lo-board" id="lo19-board" style="background:#31556e"></div>
+  <div class="lo-bar">
+    <button class="lo-btn" id="lo19-undo">1手戻す</button>
+    <button class="lo-btn" id="lo19-reset">最初から</button>
+    <button class="lo-btn" id="lo19-sound">音：ON</button>
+    <button class="lo-btn" id="lo19-bgm">BGM：ON</button>
+    <button class="lo-btn" id="lo19-clock">時間：なし</button><span id="lo19-clockdisp" style="font-size:14px"></span>
+  </div>
+  <div class="lo-small">初期配置の4駒はLv0です。配分は15・10・5／18・8・4／20・8・2の3種類。時間制限は公式戦と同じ各20分持ち、時間切れ負けです。あり／なしを選べます。BGMはほんのり聴こえる音量です。</div>
 </div>
-
-<div id="status"></div>
-<div id="board"></div>
-
-<div class="panel">
-  <div class="counts" id="counts"></div>
-  <p style="text-align:center;margin:8px 0 6px">置く石のレベルを選んでください</p>
-  <div class="row" id="levels"></div>
-</div>
-
-<details open>
-  <summary><b>ルール</b></summary>
-  <ul>
-    <li>石にはレベル1〜3があります。持ち石は <b>Lv1×15、Lv2×10、Lv3×5</b>（AIも同じ）。強い石ほど貴重です。</li>
-    <li>挟んだ列を裏返せるかどうかは、<b>列の先頭（置いた石の隣）の相手の石</b>とのレベル勝負で決まります。勝てば、その列は後ろの石のレベルに関係なく全部裏返ります。</li>
-    <li><b>厳密ルール</b>：先頭の石より<b>高い</b>レベルでないと裏返せません。同レベルは負けです。</li>
-    <li><b>比較ルール</b>：同レベルでも裏返せます。</li>
-    <li>裏返された石は<b>レベルが1下がります</b>（厳密ルールではLv0まで、比較ルールではLv1が下限）。弱った石は、次に低いレベルでも裏返せるようになります。</li>
-    <li>置ける場所がなければパス。両者置けなくなったら終了で、石の多い方の勝ちです。</li>
-  </ul>
-  <p>普通のオセロと違い、「どこに置くか」だけでなく「どのレベルの石を使うか」「強い石を温存するか」が常に問われます。角を取るにも、相手の先頭の石のレベル次第では強い石を切らなければなりません。</p>
-</details>
-
-<footer>思い付きの実験作です。改良案があればぜひ考えてみてください。</footer>
-
 <script>
-"use strict";
-const N=8, DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
-let board, inv, turn, mode="strict", selLevel=2, lastMove=-1, busy=false, over=false;
-// cell: null | {c:1(black)|-1(white), lv:0..3}
-
-function init(){
-  board=Array(N*N).fill(null);
-  board[27]={c:-1,lv:1}; board[28]={c:1,lv:1};
-  board[35]={c:1,lv:1};  board[36]={c:-1,lv:1};
-  inv={1:{1:15,2:10,3:5}, "-1":{1:15,2:10,3:5}};
-  turn=1; lastMove=-1; busy=false; over=false;
-  if(inv[1][selLevel]===0) selLevel=2;
-  render("あなたの番です（黒）");
-}
-function idx(x,y){return y*N+x}
-function flipsFor(bd,x,y,color,lv){
-  if(bd[idx(x,y)]) return [];
-  let out=[];
-  for(const[dx,dy]of DIRS){
-    let cx=x+dx, cy=y+dy, line=[];
-    while(cx>=0&&cx<N&&cy>=0&&cy<N){
-      const c=bd[idx(cx,cy)];
-      if(!c) {line=null;break;}
-      if(c.c===color) break;
-      line.push(idx(cx,cy)); cx+=dx; cy+=dy;
-    }
-    if(!line||line.length===0) continue;
-    if(cx<0||cx>=N||cy<0||cy>=N) continue;
-    const anchor=bd[idx(cx,cy)];
-    if(!anchor||anchor.c!==color) continue;
-    const headLv=bd[line[0]].lv;
-    const win = mode==="strict" ? lv>headLv : lv>=headLv;
-    if(win) out=out.concat(line);
+(function(){
+  const root=document.getElementById('lvl-othello19');
+  const DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+  const DISTS={'15-10-5':[0,15,10,5],'18-8-4':[0,18,8,4],'20-8-2':[0,20,8,2]};
+  const AI_LABEL={gokui:'極意型',jungokui:'準極意型',tatsujin:'達人型',jokyu:'上級型',joseki:'定石型',strong:'少し強い',normal:'弱い'};
+  const AI_MISTAKE={jungokui:0.15,tatsujin:0.30,jokyu:0.45};
+  const AI_DESC={
+    gokui:'極意型：一番強いAIです。中盤は少なく取り、置ける場所の差・確定石・角を渡さないこと・X/C打ち回避まで見ます。空き10以下は最後まで読み切ります。',
+    jungokui:'準極意型：極意型と同じ思考ですが、15%の確率で判断ミスをして次善手以下の手を選びます。',
+    tatsujin:'達人型：極意型と同じ思考ですが、30%の確率で判断ミスをして次善手以下の手を選びます。',
+    jokyu:'上級型：極意型と同じ思考ですが、45%の確率で判断ミスをして次善手以下の手を選びます。定石型より少し強いくらいです。',
+    joseki:'定石型：中盤までは取る駒が少ない手を好み、終盤は多く取る手に切り替えます。相手の強い駒を弱らせる価値と角も重視します。',
+    strong:'少し強い：次に大きく返される手や角を渡す手を避け、足りる一番低いレベルを使います。',
+    normal:'弱い：その場で多く取れる手を中心に選ぶ、素直なAIです。'
+  };
+  const CORNERS=[0,7,56,63];
+  let state=null, aiPending=false, animating=false, audioCtx=null, noiseBuf=null, master=null, bgmGain=null, bgmBus=null, bgmTimer=null, nextLoopTime=0;
+  function initial(mode,dist,ai,sound,bgm,clock){
+    mode=mode||'strict'; dist=dist||'15-10-5'; ai=ai||'gokui';
+    const board=Array.from({length:64},()=>({p:0,l:0}));
+    board[27]={p:2,l:0}; board[28]={p:1,l:0}; board[35]={p:1,l:0}; board[36]={p:2,l:0};
+    return {v:19,rev:1,mode:mode,dist:dist,ai:ai,sound:sound!==false,bgm:bgm!==false,clock:!!clock,clockNext:!!clock,time:{1:1200,2:1200},board:board,inv:{1:DISTS[dist].slice(),2:DISTS[dist].slice()},turn:1,selected:1,last:-1,over:false,history:[],
+      message:'配分 '+dist+'、AIは'+AI_LABEL[ai]+'です。あなたの番です。初期配置はLv0なので、初手からLv1で置けます。'};
   }
-  return out;
-}
-function legalMoves(bd,color,inventory){
-  const moves=[];
-  for(let lv=1;lv<=3;lv++){
-    if(inventory[color][lv]<=0) continue;
-    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-      const f=flipsFor(bd,x,y,color,lv);
-      if(f.length) moves.push({x,y,lv,flips:f});
-    }
+  function clone(x){return JSON.parse(JSON.stringify(x));}
+  function save(){ state.rev=(state.rev||0)+1; }
+  function ensureAudio(){
+    try{
+      if(!audioCtx){
+        audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+        const len=Math.floor(audioCtx.sampleRate*0.5);
+        noiseBuf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
+        const data=noiseBuf.getChannelData(0);
+        for(let i=0;i<len;i++) data[i]=Math.random()*2-1;
+        const lp=audioCtx.createBiquadFilter();
+        lp.type='lowpass'; lp.frequency.value=5800; lp.Q.value=0.5;
+        const comp=audioCtx.createDynamicsCompressor();
+        comp.threshold.value=-12; comp.ratio.value=10;
+        master=audioCtx.createGain(); master.gain.value=1.0;
+        master.connect(lp); lp.connect(comp); comp.connect(audioCtx.destination);
+        bgmBus=audioCtx.createGain(); bgmBus.gain.value=1.0;
+        const bgmLp=audioCtx.createBiquadFilter();
+        bgmLp.type='lowpass'; bgmLp.frequency.value=4200;
+        bgmBus.connect(bgmLp); bgmLp.connect(audioCtx.destination);
+        const conv=audioCtx.createConvolver();
+        const irLen=Math.floor(audioCtx.sampleRate*1.8);
+        const ir=audioCtx.createBuffer(2,irLen,audioCtx.sampleRate);
+        for(let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); for(let i=0;i<irLen;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/irLen,2.6); }
+        conv.buffer=ir;
+        const wet=audioCtx.createGain(); wet.gain.value=0.32;
+        bgmBus.connect(conv); conv.connect(wet); wet.connect(audioCtx.destination);
+      }
+      if(audioCtx.state==='suspended') audioCtx.resume();
+      return audioCtx;
+    }catch(e){ return null; }
   }
-  return moves;
-}
-function applyMove(bd,inventory,color,m){
-  const nb=bd.map(c=>c?{c:c.c,lv:c.lv}:null);
-  const ni=JSON.parse(JSON.stringify(inventory));
-  nb[idx(m.x,m.y)]={c:color,lv:m.lv};
-  ni[color][m.lv]--;
-  const floor = mode==="strict"?0:1;
-  for(const i of m.flips){ nb[i].c=color; nb[i].lv=Math.max(floor,nb[i].lv-1); }
-  return {board:nb,inv:ni};
-}
-function score(bd,color){
-  let mine=0,theirs=0;
-  for(const c of bd){ if(!c)continue; if(c.c===color)mine++; else theirs++; }
-  return {mine,theirs};
-}
-// AI: flips + corners - opponent's best reply - level cost (lowest sufficient level)
-function aiChoose(){
-  const moves=legalMoves(board,-1,inv);
-  if(!moves.length) return null;
-  let best=null,bestVal=-Infinity;
-  for(const m of moves){
-    const s=applyMove(board,inv,-1,m);
-    let v=m.flips.length*10 - m.lv*6;
-    const corner=(m.x===0||m.x===N-1)&&(m.y===0||m.y===N-1);
-    if(corner) v+=60;
-    if(!corner && (m.x<=1||m.x>=N-2) && (m.y<=1||m.y>=N-2)) v-=18; // near corner
-    const reply=legalMoves(s.board,1,s.inv);
-    let worst=0, replyCorner=false;
-    for(const r of reply){
-      worst=Math.max(worst,r.flips.length);
-      if((r.x===0||r.x===N-1)&&(r.y===0||r.y===N-1)) replyCorner=true;
-    }
-    v-=worst*9;
-    if(replyCorner) v-=55;
-    v-=reply.length*0.4;
-    v+=Math.random()*2;
-    if(v>bestVal){bestVal=v;best=m;}
+  const BEAT=60/72, LOOP=30;
+  const CHORDS={
+    D:{bass:38,varp:[74,78,81,86],carp:[50,54,57,62]},
+    Bm:{bass:35,varp:[71,74,78,83],carp:[47,50,54,59]},
+    G:{bass:43,varp:[71,74,79,83],carp:[47,50,55,59]},
+    A:{bass:45,varp:[73,76,81,85],carp:[45,49,52,57]},
+    Em:{bass:40,varp:[71,76,79,83],carp:[47,52,55,59]},
+    Fsm:{bass:42,varp:[73,78,81,85],carp:[46,49,54,57]}
+  };
+  const PROG=['D','Bm','G','A','D','Bm','Em','A','G','Fsm','Em','A'];
+  const MELODY=[
+    [78,76,74],[74,74,73],[71,74,79],[78,78,76],
+    [74,78,81],[81,81,78],[79,78,76],[76,76,73],
+    [74,71,67],[69,73,78],[76,76,74],[73,73,76]
+  ];
+  function stringNote(midi,t,dur,peak,cutoff,attack){
+    const ctx=audioCtx;
+    const freq=440*Math.pow(2,(midi-69)/12);
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(peak,t+attack);
+    g.gain.setValueAtTime(peak,Math.max(t+attack,t+dur-0.08));
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur+0.05);
+    const f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=cutoff; f.Q.value=0.4;
+    f.connect(g); g.connect(bgmGain);
+    [-4,4].forEach(det=>{
+      const o=ctx.createOscillator(); o.type='sawtooth'; o.frequency.value=freq; o.detune.value=det;
+      o.connect(f); o.start(t); o.stop(t+dur+0.1);
+      if(dur>0.4){
+        const lfo=ctx.createOscillator(); lfo.frequency.value=5.2;
+        const lg=ctx.createGain();
+        lg.gain.setValueAtTime(0,t);
+        lg.gain.linearRampToValueAtTime(freq*0.004,t+Math.min(0.5,dur));
+        lfo.connect(lg); lg.connect(o.frequency);
+        lfo.start(t); lfo.stop(t+dur+0.1);
+      }
+    });
   }
-  return best;
-}
-function render(msg){
-  const el=document.getElementById("board"); el.innerHTML="";
-  const hints=new Set();
-  if(turn===1&&!busy&&!over&&inv[1][selLevel]>0){
-    for(let y=0;y<N;y++)for(let x=0;x<N;x++)
-      if(flipsFor(board,x,y,1,selLevel).length) hints.add(idx(x,y));
-  }
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-    const d=document.createElement("div");
-    d.className="cell"+(hints.has(idx(x,y))?" hint":"")+(idx(x,y)===lastMove?" last":"");
-    const c=board[idx(x,y)];
-    if(c){
-      const disc=document.createElement("div");
-      disc.className="disc "+(c.c===1?"black":"white");
-      disc.textContent=c.lv;
-      d.appendChild(disc);
-    }
-    d.onclick=()=>humanMove(x,y);
-    el.appendChild(d);
-  }
-  const s=score(board,1);
-  document.getElementById("counts").textContent=
-    `黒 ${s.mine} 石 ／ 白 ${s.theirs} 石　｜　AIの持ち石 Lv1×${inv[-1][1]} Lv2×${inv[-1][2]} Lv3×${inv[-1][3]}`;
-  const lv=document.getElementById("levels"); lv.innerHTML="";
-  for(let l=1;l<=3;l++){
-    const b=document.createElement("button");
-    b.textContent=`Lv${l}（残り${inv[1][l]}）`;
-    if(l===selLevel)b.className="sel";
-    b.disabled=inv[1][l]<=0;
-    b.onclick=()=>{selLevel=l;render(document.getElementById("status").textContent);};
-    lv.appendChild(b);
-  }
-  if(msg!==undefined) document.getElementById("status").textContent=msg;
-}
-function endCheck(){
-  const hm=legalMoves(board,1,inv), am=legalMoves(board,-1,inv);
-  if(hm.length===0&&am.length===0){
-    over=true;
-    const s=score(board,1);
-    const msg=s.mine>s.theirs?`終了：黒 ${s.mine} - 白 ${s.theirs} であなたの勝ちです！`
-             :s.mine<s.theirs?`終了：黒 ${s.mine} - 白 ${s.theirs} でAIの勝ちです`
-             :`終了：黒 ${s.mine} - 白 ${s.theirs} で引き分けです`;
-    render(msg); return true;
-  }
-  return false;
-}
-function humanMove(x,y){
-  if(busy||over||turn!==1) return;
-  if(inv[1][selLevel]<=0) return;
-  const f=flipsFor(board,x,y,1,selLevel);
-  if(!f.length){
-    // maybe another level works here: tell the player
-    for(let l=1;l<=3;l++){
-      if(l!==selLevel&&inv[1][l]>0&&flipsFor(board,x,y,1,l).length){
-        render(`そこはLv${selLevel}では裏返せません。Lv${l}なら置けます。`); return;
+  function scheduleLoop(t0){
+    const carpPattern=[0,1,2,3,2,1,0,1,2,3,2,1];
+    for(let bar=0;bar<12;bar++){
+      const bt=t0+bar*3*BEAT, ch=CHORDS[PROG[bar]];
+      [0,7,12].forEach((iv,beat)=>{
+        stringNote(ch.bass+iv,bt+beat*BEAT,0.95*BEAT,beat===0?0.17:0.11,650,0.08);
+      });
+      carpPattern.forEach((ci,i)=>{
+        stringNote(ch.carp[ci],bt+i*BEAT/4,0.27*BEAT,0.075,1300,0.03);
+      });
+      for(let beat=0;beat<3;beat++){
+        const tt=bt+beat*BEAT;
+        stringNote(MELODY[bar][beat],tt,0.32*BEAT,0.16,2600,0.04);
+        for(let k=1;k<4;k++){
+          stringNote(ch.varp[(bar+beat+k)%4],tt+k*BEAT/4,0.27*BEAT,0.09,2600,0.03);
+        }
       }
     }
-    render("そこには置けません。"); return;
   }
-  const s=applyMove(board,inv,1,{x,y,lv:selLevel,flips:f});
-  board=s.board; inv=s.inv; lastMove=idx(x,y);
-  if(inv[1][selLevel]<=0){ for(let l=1;l<=3;l++) if(inv[1][l]>0){selLevel=l;break;} }
-  turn=-1; busy=true;
-  render("AIの番です…");
-  setTimeout(aiTurn,550);
-}
-function aiTurn(){
-  if(endCheck()){busy=false;return;}
-  const m=aiChoose();
-  let note="";
-  if(m){
-    const s=applyMove(board,inv,-1,m);
-    board=s.board; inv=s.inv; lastMove=idx(m.x,m.y);
-    note=`AIはLv${m.lv}を置きました。`;
-  }else{
-    note="AIは置ける場所がなくパスしました。";
+  function startBgm(restart){
+    if(!state||!state.bgm) return;
+    const ctx=ensureAudio(); if(!ctx) return;
+    if(bgmTimer&&!restart){
+      bgmGain.gain.cancelScheduledValues(ctx.currentTime);
+      bgmGain.gain.setValueAtTime(bgmGain.gain.value,ctx.currentTime);
+      bgmGain.gain.linearRampToValueAtTime(0.16,ctx.currentTime+0.03);
+      return;
+    }
+    if(bgmTimer){ clearInterval(bgmTimer); bgmTimer=null; }
+    if(bgmGain){
+      const old=bgmGain;
+      old.gain.cancelScheduledValues(ctx.currentTime);
+      old.gain.setValueAtTime(old.gain.value,ctx.currentTime);
+      old.gain.linearRampToValueAtTime(0.0,ctx.currentTime+0.03);
+      setTimeout(()=>{ try{old.disconnect();}catch(e){} },100);
+    }
+    bgmGain=ctx.createGain(); bgmGain.gain.value=0.0;
+    bgmGain.connect(bgmBus);
+    bgmGain.gain.linearRampToValueAtTime(0.16,ctx.currentTime+0.03);
+    nextLoopTime=ctx.currentTime+0.08;
+    const tick=()=>{
+      while(nextLoopTime<ctx.currentTime+1.6){ scheduleLoop(nextLoopTime); nextLoopTime+=LOOP; }
+    };
+    tick();
+    bgmTimer=setInterval(tick,500);
   }
-  turn=1; busy=false;
-  if(endCheck()) return;
-  if(legalMoves(board,1,inv).length===0){
-    render(note+" あなたも置ける場所がないのでパスです。AIの番です…");
-    turn=-1; busy=true; setTimeout(aiTurn,800); return;
+  function stopBgm(){
+    if(audioCtx&&bgmGain){ bgmGain.gain.cancelScheduledValues(audioCtx.currentTime); bgmGain.gain.setValueAtTime(bgmGain.gain.value,audioCtx.currentTime); bgmGain.gain.linearRampToValueAtTime(0.0,audioCtx.currentTime+0.03); }
   }
-  render(note+" あなたの番です（黒）");
-}
-document.getElementById("restart").onclick=init;
-document.getElementById("modeStrict").onclick=e=>{mode="strict";
-  e.target.classList.add("sel");document.getElementById("modeCompare").classList.remove("sel");init();};
-document.getElementById("modeCompare").onclick=e=>{mode="compare";
-  e.target.classList.add("sel");document.getElementById("modeStrict").classList.remove("sel");init();};
-init();
+  function noiseBurst(ctx,t,type,freq,q,gainPeak,decay){
+    const src=ctx.createBufferSource(); src.buffer=noiseBuf;
+    const f=ctx.createBiquadFilter(); f.type=type; f.frequency.value=freq; if(q) f.Q.value=q;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(gainPeak,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+decay);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t,Math.random()*0.3); src.stop(t+decay+0.03);
+  }
+  function snap(gainPeak,freq,decay,knockGain,knockFreq){
+    if(!state||!state.sound) return;
+    const ctx=ensureAudio(); if(!ctx) return;
+    const t=ctx.currentTime;
+    const jitter=0.95+Math.random()*0.1;
+    noiseBurst(ctx,t-0.05,'bandpass',1400,0.7,gainPeak*0.5,0.09);
+    noiseBurst(ctx,t,'bandpass',freq*jitter,2.2,gainPeak,decay);
+    noiseBurst(ctx,t+0.012,'bandpass',freq*0.82*jitter,2.6,gainPeak*0.45,decay*0.7);
+    noiseBurst(ctx,t,'bandpass',freq*1.45*jitter,3.0,gainPeak*0.22,decay*0.6);
+    noiseBurst(ctx,t,'highpass',5200,null,gainPeak*0.34,0.014);
+    if(knockGain>0){
+      const osc=ctx.createOscillator(), og=ctx.createGain();
+      osc.type='sine';
+      osc.frequency.setValueAtTime(knockFreq,t);
+      osc.frequency.exponentialRampToValueAtTime(knockFreq*0.5,t+0.05);
+      og.gain.setValueAtTime(knockGain,t);
+      og.gain.exponentialRampToValueAtTime(0.0001,t+0.13);
+      osc.connect(og); og.connect(master);
+      osc.start(t); osc.stop(t+0.15);
+    }
+  }
+  function playPlace(){ snap(0.55,3600,0.038,0.55,330); }
+  function playFlip(step){ snap(0.38,4300+Math.min(step,10)*190,0.032,0.30,400); }
+  function flipsFor(board,idx,player,level,mode){
+    if(board[idx].p!==0) return [];
+    const x=idx%8,y=Math.floor(idx/8),all=[];
+    for(const [dx,dy] of DIRS){
+      const line=[]; let cx=x+dx,cy=y+dy;
+      while(cx>=0&&cx<8&&cy>=0&&cy<8&&board[cy*8+cx].p===(3-player)){ line.push(cy*8+cx); cx+=dx; cy+=dy; }
+      if(!line.length||cx<0||cx>=8||cy<0||cy>=8||board[cy*8+cx].p!==player) continue;
+      const first=board[line[0]].l;
+      if((mode==='strict') ? (level>first) : (level>=first)) all.push.apply(all,line);
+    }
+    return all;
+  }
+  function flipSequence(board,idx,player,level,mode){
+    const x=idx%8,y=Math.floor(idx/8),seq=[];
+    DIRS.forEach(([dx,dy],di)=>{
+      const line=[]; let cx=x+dx,cy=y+dy;
+      while(cx>=0&&cx<8&&cy>=0&&cy<8&&board[cy*8+cx].p===(3-player)){ line.push(cy*8+cx); cx+=dx; cy+=dy; }
+      if(!line.length||cx<0||cx>=8||cy<0||cy>=8||board[cy*8+cx].p!==player) return;
+      const first=board[line[0]].l;
+      if((mode==='strict') ? (level>first) : (level>=first)){
+        line.forEach((cell,d)=>seq.push({idx:cell,dist:d+1,dir:di}));
+      }
+    });
+    seq.sort((a,b)=>a.dist-b.dist||a.dir-b.dir);
+    return seq.map(s=>s.idx);
+  }
+  function movesMap(s,player,level){
+    const out={}; if(s.inv[player][level]<=0) return out;
+    for(let i=0;i<64;i++){ const f=flipsFor(s.board,i,player,level,s.mode); if(f.length) out[i]=f; }
+    return out;
+  }
+  function allMoves(board,inv,player,mode,dedupe){
+    const mv=[];
+    [1,2,3].forEach(level=>{
+      if(inv[player][level]<=0) return;
+      for(let i=0;i<64;i++){ const f=flipsFor(board,i,player,level,mode); if(f.length) mv.push({idx:i,level:level,flips:f}); }
+    });
+    if(!dedupe) return mv;
+    const seen=new Set(),out=[];
+    mv.forEach(m=>{ const k=m.idx+':'+m.flips.join(','); if(!seen.has(k)){seen.add(k);out.push(m);} });
+    return out;
+  }
+  function hasAny(s,player){ return [1,2,3].some(l=>Object.keys(movesMap(s,player,l)).length>0); }
+  function counts(s){ let b=0,w=0; s.board.forEach(c=>{ if(c.p===1)b++; if(c.p===2)w++; }); return {b:b,w:w}; }
+  function snapshot(s){ const c=clone(s); delete c.history; return c; }
+  function finalizeTurn(s,player){
+    const next=3-player;
+    if(hasAny(s,next)){ s.turn=next; s.message=(next===1?'あなたの番です。':'優衣が考えています…'); }
+    else if(hasAny(s,player)){ s.turn=player; s.message=(next===1?'あなたは置ける場所がないのでパス。優衣の番が続きます。':'優衣は置ける場所がないのでパス。あなたの番が続きます。'); }
+    else{ s.over=true; const c=counts(s); const empty=64-c.b-c.w; s.message='終了。黒 '+c.b+' 対 白 '+c.w+'（空き '+empty+'）で、'+(c.b>c.w?'あなたの勝ちです。':c.w>c.b?'優衣の勝ちです。':'引き分けです。'); }
+    if(s.turn===1&&!s.over){
+      const usable=[1,2,3].filter(l=>Object.keys(movesMap(s,1,l)).length>0);
+      if(usable.length&&!usable.includes(s.selected)) s.selected=usable[0];
+    }
+  }
+  function animateMove(idx,level,done){
+    const s=state, player=s.turn;
+    const seq=flipSequence(s.board,idx,player,level,s.mode);
+    if(!seq.length||s.inv[player][level]<=0){ done(false); return; }
+    animating=true;
+    s.board[idx]={p:player,l:level}; s.inv[player][level]--; s.last=idx;
+    playPlace();
+    render({idx:idx,type:'place'});
+    let step=0;
+    const minL=(s.mode==='strict'?0:1);
+    function nextFlip(){
+      if(step>=seq.length){
+        finalizeTurn(s,player);
+        animating=false;
+        done(true);
+        return;
+      }
+      const cell=seq[step];
+      s.board[cell].p=player;
+      s.board[cell].l=Math.max(minL,s.board[cell].l-1);
+      playFlip(step);
+      step++;
+      render({idx:cell,type:'flip'});
+      setTimeout(nextFlip,150);
+    }
+    setTimeout(nextFlip,240);
+  }
+  function scoreMove(board,m,ai){
+    const x=m.idx%8,y=Math.floor(m.idx/8);
+    let flipCoeff=1.4;
+    if(ai==='joseki'||ai==='gokui'){
+      const empty=board.filter(c=>c.p===0).length;
+      if(empty>24) flipCoeff=-0.6;
+      else if(empty<12) flipCoeff=1.4;
+      else flipCoeff=-0.6+2.0*(24-empty)/12;
+    }
+    let s=m.flips.length*flipCoeff + m.flips.reduce((a,i)=>a+board[i].l*0.75,0) - [0,0,2.4,5.8][m.level];
+    if((x===0||x===7)&&(y===0||y===7)) s+=9;
+    else if(x===0||x===7||y===0||y===7) s+=1.2;
+    if((x===1||x===6)&&(y===1||y===6)) s-=2;
+    return s;
+  }
+  function simulated(board,inv,player,m,mode){
+    const b=board.map(c=>({p:c.p,l:c.l}));
+    const iv={1:inv[1].slice(),2:inv[2].slice()};
+    b[m.idx]={p:player,l:m.level}; iv[player][m.level]--;
+    const minL=(mode==='strict'?0:1);
+    m.flips.forEach(i=>{ b[i].p=player; b[i].l=Math.max(minL,b[i].l-1); });
+    return {board:b,inv:iv};
+  }
+  function stableCount(board,p){
+    let total=0;
+    CORNERS.forEach(c=>{
+      if(board[c].p!==p) return;
+      const x=c%8,y=Math.floor(c/8);
+      [[x===0?1:-1,0],[0,y===0?1:-1]].forEach(([dx,dy])=>{
+        let cx=x,cy=y;
+        while(cx>=0&&cx<8&&cy>=0&&cy<8&&board[cy*8+cx].p===p){ total++; cx+=dx; cy+=dy; }
+      });
+      total-=1;
+    });
+    return total;
+  }
+  function frontierCount(board,p){
+    let n=0;
+    board.forEach((c,i)=>{
+      if(c.p!==p) return;
+      const x=i%8,y=Math.floor(i/8);
+      for(const [dx,dy] of DIRS){
+        const cx=x+dx,cy=y+dy;
+        if(cx>=0&&cx<8&&cy>=0&&cy<8&&board[cy*8+cx].p===0){ n++; break; }
+      }
+    });
+    return n;
+  }
+  function search(board,inv,player,mode,alpha,beta){
+    const mv=allMoves(board,inv,player,mode,true);
+    if(!mv.length){
+      if(!allMoves(board,inv,3-player,mode,true).length){
+        let d=0; board.forEach(c=>{ if(c.p===1)d++; if(c.p===2)d--; }); return d;
+      }
+      return search(board,inv,3-player,mode,alpha,beta);
+    }
+    if(player===1){
+      let val=-999;
+      for(const m of mv){ const a=simulated(board,inv,player,m,mode); val=Math.max(val,search(a.board,a.inv,2,mode,alpha,beta)); alpha=Math.max(alpha,val); if(alpha>=beta) break; }
+      return val;
+    }else{
+      let val=999;
+      for(const m of mv){ const a=simulated(board,inv,player,m,mode); val=Math.min(val,search(a.board,a.inv,1,mode,alpha,beta)); beta=Math.min(beta,val); if(alpha>=beta) break; }
+      return val;
+    }
+  }
+  function chooseAiMove(){
+    const ai=state.ai;
+    const base=AI_MISTAKE[ai]!==undefined?'gokui':ai;
+    const mv=allMoves(state.board,state.inv,2,state.mode,base!=='normal');
+    const empty=state.board.filter(c=>c.p===0).length;
+    const scored=mv.map(m=>{
+      let s;
+      if(base==='gokui'&&empty<=10){
+        const after=simulated(state.board,state.inv,2,m,state.mode);
+        const val=search(after.board,after.inv,1,state.mode,-999,999);
+        s=-val*10+scoreMove(state.board,m,base)*0.01+Math.random()*0.001;
+      }else{
+        s=scoreMove(state.board,m,base)+Math.random()*0.35;
+        if(base!=='normal'){
+          const after=simulated(state.board,state.inv,2,m,state.mode);
+          const replies=allMoves(after.board,after.inv,1,state.mode,true);
+          const oppBest=replies.length?Math.max.apply(null,replies.map(r=>scoreMove(after.board,r,base))):-3;
+          s-=0.2*oppBest;
+          if(base==='gokui'){
+            const phase=empty>24?1:(empty>=12?0.6:0.15);
+            const ownMob=new Set(allMoves(after.board,after.inv,2,state.mode,true).map(r=>r.idx)).size;
+            const oppMob=new Set(replies.map(r=>r.idx)).size;
+            s+=0.7*phase*(ownMob-oppMob);
+            s+=0.12*phase*(frontierCount(after.board,1)-frontierCount(after.board,2));
+            s+=0.5*(stableCount(after.board,2)-stableCount(after.board,1));
+            if(replies.some(r=>CORNERS.includes(r.idx))) s-=4;
+            if(empty>12){
+              const x=m.idx%8,y=Math.floor(m.idx/8);
+              const xSq={'1,1':0,'6,1':7,'1,6':56,'6,6':63};
+              const cSq={'1,0':0,'0,1':0,'6,0':7,'7,1':7,'0,6':56,'1,7':56,'7,6':63,'6,7':63};
+              const key=x+','+y;
+              if(key in xSq&&state.board[xSq[key]].p===0) s-=4;
+              if(key in cSq&&state.board[cSq[key]].p===0) s-=2;
+            }
+          }
+        }
+      }
+      return {m:m,s:s};
+    });
+    scored.sort((a,b)=>b.s-a.s);
+    if(!scored.length) return null;
+    const mistake=AI_MISTAKE[ai];
+    if(mistake!==undefined&&scored.length>1&&Math.random()<mistake){
+      const pool=scored.slice(1,5);
+      return pool[Math.floor(Math.random()*pool.length)].m;
+    }
+    return scored[0].m;
+  }
+  function aiMove(){
+    if(!state||state.over||state.turn!==2||animating) return;
+    const best=chooseAiMove();
+    if(!best){ save(); render(); return; }
+    animateMove(best.idx,best.level,function(){
+      if(!state.over&&state.turn===1) state.message='優衣は白Lv'+best.level+'を置きました。あなたの番です。';
+      save(); render();
+    });
+  }
+  function discSVG(cell,animType){
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 100 100');
+    svg.setAttribute('class','lo-disc'+(animType?' lo-anim-'+animType:''));
+    const circle=document.createElementNS(ns,'circle');
+    circle.setAttribute('cx','50'); circle.setAttribute('cy','50'); circle.setAttribute('r','45');
+    circle.setAttribute('fill',cell.p===1?'#111111':'#ffffff');
+    circle.setAttribute('stroke',cell.p===1?'#000000':'#111111');
+    circle.setAttribute('stroke-width',cell.p===1?'3':'5');
+    svg.appendChild(circle);
+    const text=document.createElementNS(ns,'text');
+    text.setAttribute('x','50'); text.setAttribute('y','52');
+    text.setAttribute('text-anchor','middle'); text.setAttribute('dominant-baseline','central');
+    text.setAttribute('font-size','42'); text.setAttribute('font-weight','800');
+    text.setAttribute('fill',cell.p===1?'#ffffff':'#111111');
+    text.textContent=cell.l;
+    svg.appendChild(text);
+    return svg;
+  }
+  function busy(){ return aiPending||animating; }
+  function canControl(){ return !busy()&&(state.turn===1||state.over); }
+  function render(anim){
+    if(!state) return;
+    const c=counts(state);
+    root.querySelector('#lo19-score').textContent='黒（あなた）'+c.b+'　白（優衣）'+c.w;
+    root.querySelector('#lo19-turn').textContent=state.over?'終了':(state.turn===1?'あなたの番':'優衣の番');
+
+    const dists=root.querySelector('#lo19-dists'); dists.innerHTML='';
+    [['15-10-5','配分 15・10・5'],['18-8-4','配分 18・8・4'],['20-8-2','配分 20・8・2']].forEach(([d,label])=>{
+      const b=document.createElement('button'); b.className='lo-btn'+(state.dist===d?' lo-sel':''); b.textContent=label;
+      b.onclick=()=>{ if(!canControl()) return; startBgm(); const rev=state.rev; state=initial(state.mode,d,state.ai,state.sound,state.bgm,state.clockNext); state.rev=rev; save(); render(); }; dists.appendChild(b);
+    });
+    const modes=root.querySelector('#lo19-modes'); modes.innerHTML='';
+    [['strict','本命：同レベル不可'],['equal','比較：同レベル可']].forEach(([m,label])=>{
+      const b=document.createElement('button'); b.className='lo-btn'+(state.mode===m?' lo-sel':''); b.textContent=label;
+      b.onclick=()=>{ if(!canControl()) return; startBgm(); const rev=state.rev; state=initial(m,state.dist,state.ai,state.sound,state.bgm,state.clockNext); state.rev=rev; save(); render(); }; modes.appendChild(b);
+    });
+    const aiGroups=[
+      ['#lo19-ais1',[['gokui','AI：極意'],['jungokui','AI：準極意'],['tatsujin','AI：達人'],['jokyu','AI：上級']]],
+      ['#lo19-ais2',[['joseki','AI：定石'],['strong','AI：少し強い'],['normal','AI：弱い']]]
+    ];
+    aiGroups.forEach(([sel,items])=>{
+      const ais=root.querySelector(sel); ais.innerHTML='';
+      items.forEach(([a,label])=>{
+        const b=document.createElement('button'); b.className='lo-btn'+(state.ai===a?' lo-sel':''); b.textContent=label;
+        b.onclick=()=>{ if(!canControl()) return; startBgm(); state.ai=a; if(!state.over) state.message='AIを'+AI_LABEL[a]+'に切り替えました。あなたの番です。'; save(); render(); }; ais.appendChild(b);
+      });
+    });
+    root.querySelector('#lo19-aidesc').textContent=AI_DESC[state.ai]||'';
+    const levels=root.querySelector('#lo19-levels'); levels.innerHTML='';
+    [1,2,3].forEach(l=>{
+      const n=Object.keys(movesMap(state,1,l)).length;
+      const b=document.createElement('button'); b.className='lo-btn'+(state.selected===l?' lo-sel':'');
+      b.textContent='Lv'+l+'×'+state.inv[1][l]+'・'+n+'か所';
+      b.disabled=state.inv[1][l]<=0||state.turn!==1||state.over||animating;
+      b.onclick=()=>{ startBgm(); state.selected=l; render(); }; levels.appendChild(b);
+    });
+    root.querySelector('#lo19-msg').textContent=state.message;
+    const legal=(state.turn===1&&!state.over&&!animating)?movesMap(state,1,state.selected):{};
+    const board=root.querySelector('#lo19-board'); board.innerHTML='';
+    state.board.forEach((cell,i)=>{
+      const b=document.createElement('button');
+      b.className='lo-cell';
+      b.style.background=legal[i]?'#9fc2d6':'#6f93a8';
+      b.style.boxShadow=state.last===i?'inset 0 0 0 3px #f2c14e':(legal[i]?'inset 0 0 0 2px #ffffff':'none');
+      b.setAttribute('aria-label',(Math.floor(i/8)+1)+'行'+((i%8)+1)+'列');
+      if(cell.p) b.appendChild(discSVG(cell,(anim&&anim.idx===i)?anim.type:null));
+      else if(legal[i]){ const d=document.createElement('span'); d.className='lo-dot'; b.appendChild(d); }
+      b.onclick=()=>{
+        if(state.turn!==1||state.over||busy()||!legal[i]) return;
+        startBgm();
+        state.history.push(snapshot(state));
+        if(state.history.length>40) state.history.shift();
+        animateMove(i,state.selected,function(){
+          if(state.over||state.turn===1) save();
+          render();
+        });
+      };
+      board.appendChild(b);
+    });
+    const undo=root.querySelector('#lo19-undo');
+    undo.disabled=!state.history.length||!canControl();
+    undo.onclick=()=>{ if(!state.history.length||!canControl()) return; startBgm(); const h=state.history; const rev=state.rev; state=h.pop(); state.history=h; state.rev=rev; save(); render(); };
+    root.querySelector('#lo19-reset').onclick=()=>{ if(!canControl()) return; startBgm(); const rev=state.rev; state=initial(state.mode,state.dist,state.ai,state.sound,state.bgm,state.clockNext); state.rev=rev; save(); render(); };
+    const soundBtn=root.querySelector('#lo19-sound');
+    soundBtn.textContent='音：'+(state.sound?'ON':'OFF');
+    soundBtn.onclick=()=>{ state.sound=!state.sound; startBgm(); if(state.sound) playPlace(); save(); render(); };
+    const bgmBtn=root.querySelector('#lo19-bgm');
+    bgmBtn.textContent='BGM：'+(state.bgm?'ON':'OFF');
+    bgmBtn.onclick=()=>{ state.bgm=!state.bgm; if(state.bgm) startBgm(true); else stopBgm(); save(); render(); };
+    const clockBtn=root.querySelector('#lo19-clock');
+    clockBtn.textContent='時間：'+(state.clockNext?'あり（各20分）':'なし')+(state.clockNext!==state.clock?'（次局から）':'');
+    const cd=root.querySelector('#lo19-clockdisp');
+    if(state.clock&&state.time){ const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'); cd.textContent='黒 '+fmt(state.time[1])+'／白 '+fmt(state.time[2]); } else cd.textContent='';
+    clockBtn.onclick=()=>{ state.clockNext=!state.clockNext; state.message='時間制限は次の対局から「'+(state.clockNext?'あり（各20分）':'なし')+'」になります。'; save(); render(); };
+    if(state.turn===2&&!state.over&&!aiPending&&!animating){
+      aiPending=true;
+      setTimeout(()=>{ aiPending=false; aiMove(); },650);
+    }
+  }
+  setInterval(()=>{
+    if(!state||!state.clock||state.over||!state.time) return;
+    state.time[state.turn]=Math.max(0,state.time[state.turn]-1);
+    if(state.time[state.turn]<=0){
+      state.over=true;
+      state.message=state.turn===1?'時間切れです。優衣の勝ちです。':'優衣が時間切れです。あなたの勝ちです。';
+      save(); render(); return;
+    }
+    const cd=root.querySelector('#lo19-clockdisp');
+    if(cd){ const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'); cd.textContent='黒 '+fmt(state.time[1])+'／白 '+fmt(state.time[2]); }
+  },1000);
+  root.addEventListener('pointerdown',()=>{ startBgm(); });
+  state=initial('strict','15-10-5','jokyu',true,true,false); render();
+})();
 </script>
+
+<details>
+  <summary>ルール</summary>
+  <ul>
+    <li>石にはレベル1〜3があり、持ち石は配分で決まります（標準はLv1×15、Lv2×10、Lv3×5。AIも同じ）。強い石ほど貴重です。</li>
+    <li>挟んだ列を裏返せるかどうかは、列の先頭（置いた石の隣）の相手の石とのレベル勝負で決まります。勝てば、その列は後ろの石のレベルに関係なく全部裏返ります。</li>
+    <li><b>本命ルール</b>：先頭の石より高いレベルでないと裏返せません（同レベルは負け）。初期配置の4石はLv0なので、初手からLv1で置けます。</li>
+    <li><b>比較ルール</b>：同レベルでも裏返せます。</li>
+    <li>裏返された石はレベルが1下がります（本命ルールではLv0まで、比較ルールではLv1が下限）。</li>
+    <li>置ける場所がなければパス。両者置けなくなったら終了で、石の多い方の勝ちです。</li>
+    <li>時間制限は公式戦と同じ各20分持ち（時間切れ負け）を選べます。あり／なしの切替は次の対局から反映されます。</li>
+  </ul>
+  <p>AIの強さは、弱い／少し強い／定石／上級／達人／準極意／極意の7段階です。選ぶと、そのAIの考え方が盤の上に表示されます。</p>
+</details>
+<footer>石の音とBGMはブラウザの中で合成しています（音量は小さめです）。<br>BGMは作り直しの途中なので、今の曲は仮のものです。</footer>
 </body>
 </html>
